@@ -1,0 +1,41 @@
+version: '3.8'
+
+services:
+  redis:
+    image: redis:alpine
+    networks:
+      - hostnet
+    deploy:
+      placement:
+        constraints:
+          - node.role == manager
+
+  worker:
+    image: botnet-worker:v4
+    environment:
+      - REDIS_HOST=192.168.56.1
+      - NODE_ID={{.Task.Slot}}
+      - PYTHONBUFFERED=1
+    networks:
+      - hostnet
+    deploy:
+      replicas: 3
+
+  cadvisor:
+    image: gcr.io/cadvisor/cadvisor:latest
+    ports:
+      - "8080:8080"
+    volumes:
+      - /:/rootfs:ro
+      - /var/run:/var/run:ro
+      - /sys:/sys:ro
+      - /var/lib/docker/:/var/lib/docker:ro
+      - /dev/disk/:/dev/disk:ro
+    deploy:
+      mode: global
+
+networks:
+  hostnet:
+    name: host
+    external: true
+
